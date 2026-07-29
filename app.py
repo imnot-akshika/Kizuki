@@ -17,28 +17,26 @@ def log():
         if 'mood' in request.form:
             mood = int(request.form.get('mood'))
             if mood < 1 or mood > 5:
-                return "error, mood must be between 1 nad 5"
+                return "error, mood must be between 1 and 5"
         else:
             return "error. Mood not given"
         work_hours = float(request.form.get('work_hours'))
         reading = 1 if 'reading' in request.form else 0
 
+        # everything below here used to be a separate block outside the function
+        # now it's indented inside "if request.method == 'POST':"
+        # and uses the REAL variables parsed above, not fake ones
+        conn = get_db()
+        conn.execute("""
+            INSERT OR REPLACE INTO daily_logs
+            (date, sleep_hours, exercise, mood, work_hours, reading)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (date, sleep_hours, exercise, mood, work_hours, reading))
+        conn.commit()
+        conn.close()
+
         return "logged!"
+
     return render_template('log.html')
 
-#example values
-date = "2026-07-28"
-sleep_hours = 7.5
-exercise = 1
-mood = 4
-work_hours = 6.0
-reading = 0
-
-conn = get_db()
-conn.execute("""
-    INSERT OR REPLACE INTO daily_logs
-    (date, sleep_hours, exercise, mood, work_hours, reading)
-    VALUES (?, ?, ?, ?, ?, ?)
-""", (date, sleep_hours, exercise, mood, work_hours, reading))
-conn.commit()
-conn.close()
+app.run()
