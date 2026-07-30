@@ -12,6 +12,8 @@ def get_db():
 def log():
     if request.method == 'POST':
         date = request.form.get('date')
+        if not date:
+            return "error, date is required"
         sleep_hours = float(request.form.get('sleep_hours'))
         exercise = 1 if 'exercise' in request.form else 0
         if 'mood' in request.form:
@@ -39,4 +41,23 @@ def log():
 
     return render_template('log.html')
 
-app.run()
+@app.route('/dashboard')
+def dashboard():
+    conn = get_db()
+    logs = conn.execute("SELECT * FROM daily_logs ORDER BY date").fetchall()
+    conn.close()
+
+    total_days = len(logs)
+    if len(logs) == 0:
+        avg_mood = None
+        avg_sleep = None
+    else:
+        moods = [log['mood'] for log in logs]
+        avg_mood = sum(moods)/ len(moods)
+        sleep = [log['sleep_hours'] for log in logs]
+        avg_sleep = sum(sleep)/ len(sleep)
+
+    return render_template('dashboard.html', logs=logs, total_days=total_days, avg_mood=avg_mood, avg_sleep=avg_sleep)
+
+if __name__ == '__main__':
+    app.run(debug=True)

@@ -1,0 +1,21 @@
+<h2>Your Habit Dashboard</h2>
+
+<p>Total days logged: {{ total_days }}</p>
+<p>Average mood: {{ avg_mood }}</p>
+<p>Average sleep: {{ avg_sleep }}</p>
+
+<table border="1">
+  <tr>
+    <th>Date</th><th>Sleep</th><th>Exercise</th><th>Mood</th><th>Work</th><th>Reading</th>
+  </tr>
+  {% for log in logs %}
+  <tr>
+    <td>{{ log['date'] }}</td>
+    <td>{{ log['sleep_hours'] }}</td>
+    <td>{{ log['exercise'] }}</td>
+    <td>{{ log['mood'] }}</td>
+    <td>{{ log['work_hours'] }}</td>
+    <td>{{ log['reading'] }}</td>
+  </tr>
+  {% endfor %}
+</table>
