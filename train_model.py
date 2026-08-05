@@ -65,3 +65,7 @@ print(classification_report(y_test, y_pred))
 # approach is flawed - it's evidence there isn't enough data yet for the model to
 # learn the pattern, exactly as expected at 28 total rows. This baseline should be
 # revisited once is_data_ready() returns True.
+
+import joblib
+joblib.dump(model, 'model.pkl')
+joblib.dump(scaler, 'scaler.pkl')

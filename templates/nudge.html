@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kizuki - Nudge</title>
+</head>
+<body>
+    <h2>Today's Nudge</h2>
+
+    {% if not ready %}
+        <p>Not enough data to make a prediction yet ({{ rows_logged }}/{{ min_rows }} days logged).</p>
+        <p>Keep logging daily — predictions will unlock once you've built up enough history.</p>
+    {% elif risk %}
+        <p style="color: darkred; font-weight: bold;">⚠️ Today looks like a higher-risk day based on recent patterns.</p>
+        <p><em>This is an early-stage model prediction, not a certainty — treat it as a gentle heads-up, not a diagnosis.</em></p>
+    {% else %}
+        <p style="color: darkgreen; font-weight: bold;">You're on track — no elevated risk detected today.</p>
+        <p><em>This is an early-stage model prediction, not a certainty.</em></p>
+    {% endif %}
+
+    <p><a href="/dashboard">Back to dashboard</a></p>
+</body>
+</html>

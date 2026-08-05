@@ -1,5 +1,8 @@
+from features import build_features, add_risk_label, is_data_ready
 from flask import Flask, request, render_template
+import pandas as pd
 import sqlite3
+import joblib
 
 app = Flask(__name__)
 
@@ -58,6 +61,34 @@ def dashboard():
         avg_sleep = sum(sleep)/ len(sleep)
 
     return render_template('dashboard.html', logs=logs, total_days=total_days, avg_mood=avg_mood, avg_sleep=avg_sleep)
+
+@app.route('/nudge')
+def nudge():
+    conn = get_db()
+    logs = conn.execute("SELECT * FROM daily_logs ORDER BY date").fetchall()
+    conn.close()
+
+    df = pd.DataFrame(logs, columns=logs[0].keys())
+    df = build_features(df)
+    df = add_risk_label(df)
+
+    if not is_data_ready(df):
+        return f"Not enough data to make a prediction yet ({len(df)}/60 days logged)."
+
+    model = joblib.load('model.pkl')
+    scaler = joblib.load('scaler.pkl')
+
+    feature_cols = ['sleep_hours', 'sleep_hours_lag1', 'exercise_lag1', 'day_of_week']
+
+    latest_row = df.iloc[[-1]]
+    X_today = latest_row[feature_cols]
+
+    X_today_scaled = scaler.transform(X_today)
+
+    prediction = model.predict(X_today_scaled)[0]
+
+    return render_template('nudge.html', ready=True, risk=(prediction == 1))
+
 
 if __name__ == '__main__':
     app.run(debug=True)

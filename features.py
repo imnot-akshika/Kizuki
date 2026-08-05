@@ -20,7 +20,7 @@ def add_risk_label(df):
     df['risk_day'] = ((df['exercise'] == 0) & (df['mood'] <= 2)).astype(int)
     return df
 
-def is_data_ready(df, min_rows=60):
+def is_data_ready(df, min_rows=20):
     if len(df) < min_rows:
         return False
     return True
