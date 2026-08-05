@@ -1,5 +1,8 @@
 from features import build_features, add_risk_label, is_data_ready
-from flask import Flask, request, render_template
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, classification_report
+from flask import Flask, request, render_template, redirect, url_for, jsonify
 import pandas as pd
 import sqlite3
 import joblib
@@ -16,21 +19,21 @@ def log():
     if request.method == 'POST':
         date = request.form.get('date')
         if not date:
-            return "error, date is required"
+            return render_template('log.html', active='log', error="Date is required.", values=request.form)
+
         sleep_hours = float(request.form.get('sleep_hours'))
         exercise = 1 if 'exercise' in request.form else 0
+
         if 'mood' in request.form:
             mood = int(request.form.get('mood'))
             if mood < 1 or mood > 5:
-                return "error, mood must be between 1 and 5"
+                return render_template('log.html', active='log', error="Mood must be between 1 and 5.", values=request.form)
         else:
-            return "error. Mood not given"
+            return render_template('log.html', active='log', error="Mood is required.", values=request.form)
+
         work_hours = float(request.form.get('work_hours'))
         reading = 1 if 'reading' in request.form else 0
 
-        # everything below here used to be a separate block outside the function
-        # now it's indented inside "if request.method == 'POST':"
-        # and uses the REAL variables parsed above, not fake ones
         conn = get_db()
         conn.execute("""
             INSERT OR REPLACE INTO daily_logs
@@ -40,9 +43,9 @@ def log():
         conn.commit()
         conn.close()
 
-        return "logged!"
+        return redirect(url_for('dashboard'))
 
-    return render_template('log.html')
+    return render_template('log.html', active='log')
 
 @app.route('/dashboard')
 def dashboard():
@@ -50,17 +53,44 @@ def dashboard():
     logs = conn.execute("SELECT * FROM daily_logs ORDER BY date").fetchall()
     conn.close()
 
-    total_days = len(logs)
-    if len(logs) == 0:
-        avg_mood = None
-        avg_sleep = None
-    else:
-        moods = [log['mood'] for log in logs]
-        avg_mood = sum(moods)/ len(moods)
-        sleep = [log['sleep_hours'] for log in logs]
-        avg_sleep = sum(sleep)/ len(sleep)
+    return render_template('dashboard.html', logs=logs, active='dashboard')
 
-    return render_template('dashboard.html', logs=logs, total_days=total_days, avg_mood=avg_mood, avg_sleep=avg_sleep)
+@app.route('/api/dashboard-data')
+def dashboard_data():
+    conn = get_db()
+    df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY date", conn)
+    conn.close()
+
+    if len(df) == 0:
+        return jsonify({"total_days": 0, "series": []})
+
+    avg_mood = round(df['mood'].mean(), 2)
+    avg_sleep = round(df['sleep_hours'].mean(), 2)
+
+    longest_streak, running = 0, 0
+    for val in df['exercise']:
+        running = running + 1 if val == 1 else 0
+        longest_streak = max(longest_streak, running)
+
+    current_streak = 0
+    for val in reversed(df['exercise'].tolist()):
+        if val == 1:
+            current_streak += 1
+        else:
+            break
+
+    best_idx = df['mood'].idxmax()
+    best_day = {"date": df.loc[best_idx, 'date'], "mood": int(df.loc[best_idx, 'mood'])}
+
+    return jsonify({
+        "total_days": len(df),
+        "avg_mood": avg_mood,
+        "avg_sleep": avg_sleep,
+        "current_streak": current_streak,
+        "longest_streak": longest_streak,
+        "best_day": best_day,
+        "series": df[['date', 'mood', 'sleep_hours', 'exercise']].to_dict(orient='records')
+    })
 
 @app.route('/nudge')
 def nudge():
@@ -73,7 +103,7 @@ def nudge():
     df = add_risk_label(df)
 
     if not is_data_ready(df):
-        return f"Not enough data to make a prediction yet ({len(df)}/60 days logged)."
+        return render_template('nudge.html', active='nudge', ready=False, rows_logged=len(df), min_rows=60)
 
     model = joblib.load('model.pkl')
     scaler = joblib.load('scaler.pkl')
@@ -82,13 +112,56 @@ def nudge():
 
     latest_row = df.iloc[[-1]]
     X_today = latest_row[feature_cols]
-
     X_today_scaled = scaler.transform(X_today)
 
     prediction = model.predict(X_today_scaled)[0]
 
-    return render_template('nudge.html', ready=True, risk=(prediction == 1))
+    return render_template('nudge.html', active='nudge', ready=True, risk=(prediction == 1))
 
+@app.route('/retrain')
+def retrain():
+    conn = get_db()
+    df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY date", conn)
+    conn.close()
+
+    df = build_features(df)
+    df = add_risk_label(df)
+    df = df.dropna().reset_index(drop=True)
+
+    split_index = int(len(df) * 0.8)
+    train = df.iloc[:split_index]
+    test = df.iloc[split_index:]
+
+    feature_cols = ['sleep_hours', 'sleep_hours_lag1', 'exercise_lag1', 'day_of_week']
+    X_train = train[feature_cols]
+    y_train = train['risk_day']
+    X_test = test[feature_cols]
+    y_test = test['risk_day']
+
+    scaler = StandardScaler()
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+
+    model = LogisticRegression()
+    model.fit(X_train_scaled, y_train)
+
+    y_pred = model.predict(X_test_scaled)
+
+    cm = confusion_matrix(y_test, y_pred, labels=[0, 1]).tolist()
+    report = classification_report(y_test, y_pred, labels=[0, 1], output_dict=True, zero_division=0)
+
+    joblib.dump(model, 'model.pkl')
+    joblib.dump(scaler, 'scaler.pkl')
+
+    return render_template(
+        'retrain.html',
+        active='retrain',
+        rows_used=len(df),
+        train_rows=len(train),
+        test_rows=len(test),
+        cm=cm,
+        report=report
+    )
 
 if __name__ == '__main__':
     app.run(debug=True)

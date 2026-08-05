@@ -1,22 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Kizuki - Nudge</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kizuki — Nudge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+  .nudge-card {
+    text-align: center;
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .nudge-glyph {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto var(--space-3);
+  }
+
+  .nudge-headline {
+    font-family: var(--serif);
+    font-size: clamp(22px, 3.4vw, 30px);
+    margin: 0 0 var(--space-1);
+  }
+
+  .nudge-note {
+    color: var(--ivory-dim);
+    font-size: 14px;
+    max-width: 40ch;
+    margin: 0 auto;
+  }
+
+  /* Pending — not enough data yet */
+  .nudge-card.pending {
+    border-color: var(--hairline);
+  }
+  .nudge-card.pending .nudge-headline { color: var(--ivory); }
+
+  /* Calm — no elevated risk */
+  .nudge-card.calm {
+    border-color: rgba(76, 107, 96, 0.4);
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,0.7), 0 0 0 1px rgba(76,107,96,0.12) inset;
+  }
+  .nudge-card.calm .nudge-headline { color: var(--ivory); }
+  .nudge-card.calm .nudge-glyph circle { stroke: var(--forest); }
+  .nudge-card.calm .nudge-glyph path { stroke: var(--forest); }
+
+  /* Risk — deliberately more prominent than the calm state */
+  .nudge-card.risk {
+    border: 1.5px solid var(--torii);
+    box-shadow: 0 24px 70px -28px rgba(0,0,0,0.8), 0 0 46px -10px var(--torii-glow);
+    animation: rise 0.6s ease forwards, glow-in 1.6s ease-out 0.2s;
+  }
+  @keyframes glow-in {
+    0% { box-shadow: 0 24px 70px -28px rgba(0,0,0,0.8), 0 0 0px 0px var(--torii-glow); }
+    50% { box-shadow: 0 24px 70px -28px rgba(0,0,0,0.8), 0 0 60px -6px var(--torii-glow); }
+    100% { box-shadow: 0 24px 70px -28px rgba(0,0,0,0.8), 0 0 46px -10px var(--torii-glow); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nudge-card.risk { animation: none; }
+  }
+  .nudge-card.risk .nudge-headline {
+    color: var(--ivory);
+    font-size: clamp(26px, 4vw, 34px);
+  }
+  .nudge-card.risk .nudge-glyph circle,
+  .nudge-card.risk .nudge-glyph path,
+  .nudge-card.risk .nudge-glyph line { stroke: var(--torii); }
+
+  .nudge-caveat {
+    margin-top: var(--space-4);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ivory-dim);
+    letter-spacing: 0.02em;
+  }
+</style>
 </head>
 <body>
-    <h2>Today's Nudge</h2>
+
+  {% include '_nav.html' %}
+
+  <main>
+    <p class="hero-eyebrow">Today's outlook</p>
 
     {% if not ready %}
-        <p>Not enough data to make a prediction yet ({{ rows_logged }}/{{ min_rows }} days logged).</p>
-        <p>Keep logging daily — predictions will unlock once you've built up enough history.</p>
-    {% elif risk %}
-        <p style="color: darkred; font-weight: bold;">⚠️ Today looks like a higher-risk day based on recent patterns.</p>
-        <p><em>This is an early-stage model prediction, not a certainty — treat it as a gentle heads-up, not a diagnosis.</em></p>
-    {% else %}
-        <p style="color: darkgreen; font-weight: bold;">You're on track — no elevated risk detected today.</p>
-        <p><em>This is an early-stage model prediction, not a certainty.</em></p>
-    {% endif %}
+      <div class="card nudge-card pending">
+        <svg class="nudge-glyph" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="19" stroke="var(--ivory-dim)" stroke-width="1.4"/>
+          <path d="M22 13v10l6 4" stroke="var(--ivory-dim)" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <h1 class="nudge-headline">Still gathering the record.</h1>
+        <p class="nudge-note">{{ rows_logged }} of {{ min_rows }} days logged. Predictions arrive once there's enough history to trust.</p>
+      </div>
 
-    <p><a href="/dashboard">Back to dashboard</a></p>
+    {% elif risk %}
+      <div class="card nudge-card risk">
+        <svg class="nudge-glyph" viewBox="0 0 44 44" fill="none">
+          <path d="M22 4 L40 38 L4 38 Z" stroke="var(--torii)" stroke-width="1.6" stroke-linejoin="round"/>
+          <line x1="22" y1="18" x2="22" y2="28" stroke="var(--torii)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="22" cy="32.5" r="1.4" fill="var(--torii)"/>
+        </svg>
+        <h1 class="nudge-headline">Today looks like a higher-risk day.</h1>
+        <p class="nudge-note">Recent patterns suggest today may be harder than most. Consider a smaller, kinder version of your habits — a short walk counts.</p>
+        <p class="nudge-caveat">Early-stage model — a signal, not a certainty.</p>
+      </div>
+
+    {% else %}
+      <div class="card nudge-card calm">
+        <svg class="nudge-glyph" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="19" stroke="var(--forest)" stroke-width="1.4"/>
+          <path d="M14 22l5.5 5.5L30 16" stroke="var(--forest)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="nudge-headline">You're on track.</h1>
+        <p class="nudge-note">No elevated risk detected today, based on recent patterns.</p>
+        <p class="nudge-caveat">Early-stage model — a signal, not a certainty.</p>
+      </div>
+    {% endif %}
+  </main>
+
 </body>
 </html>

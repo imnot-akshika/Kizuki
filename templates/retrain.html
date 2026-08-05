@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kizuki — Retrain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+  .cm-grid {
+    display: grid;
+    grid-template-columns: auto repeat(2, 1fr);
+    gap: 1px;
+    background: var(--hairline);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: var(--space-2);
+  }
+  .cm-cell {
+    background: var(--charcoal-raised);
+    padding: var(--space-2);
+    text-align: center;
+  }
+  .cm-cell.header {
+    background: var(--black);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cm-cell.correct { background: rgba(76, 107, 96, 0.14); }
+  .cm-cell.miss { background: rgba(166, 97, 63, 0.12); }
+  .cm-count {
+    font-family: var(--mono);
+    font-size: 26px;
+  }
+  .cm-cell.correct .cm-count { color: var(--forest); }
+  .cm-cell.miss .cm-count { color: var(--torii); }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 70px);
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 13px;
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-row .metric-label { color: var(--ivory-dim); }
+  .metric-row .metric-val { font-family: var(--mono); text-align: right; }
+  .metric-header {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 70px);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    padding-bottom: 8px;
+  }
+  .metric-header span { text-align: right; }
+  .metric-header span:first-child { text-align: left; }
+
+  .note {
+    font-size: 13px;
+    color: var(--ivory-dim);
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+  {% include '_nav.html' %}
+
+  <main class="wide">
+    <p class="hero-eyebrow">Retrained just now</p>
+    <h1 class="hero-headline">The model, re-examined.</h1>
+    <p class="hero-sub">Trained on {{ train_rows }} days, tested against the {{ test_rows }} most recent — held out and never seen during training.</p>
+
+    <div class="card">
+      <p class="section-label">Confusion matrix</p>
+      <div class="cm-grid">
+        <div class="cm-cell header"></div>
+        <div class="cm-cell header">Predicted no-risk</div>
+        <div class="cm-cell header">Predicted risk</div>
+
+        <div class="cm-cell header">Actual no-risk</div>
+        <div class="cm-cell correct"><div class="cm-count">{{ cm[0][0] }}</div></div>
+        <div class="cm-cell miss"><div class="cm-count">{{ cm[0][1] }}</div></div>
+
+        <div class="cm-cell header">Actual risk</div>
+        <div class="cm-cell miss"><div class="cm-count">{{ cm[1][0] }}</div></div>
+        <div class="cm-cell correct"><div class="cm-count">{{ cm[1][1] }}</div></div>
+      </div>
+
+      <hr class="divider">
+
+      <p class="section-label">Per-class metrics</p>
+      <div class="metric-header">
+        <span>Class</span><span>Precision</span><span>Recall</span><span>F1</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">No-risk (support {{ report['0']['support']|int }})</span>
+        <span class="metric-val">{{ "%.2f"|format(report['0']['precision']) }}</span>
+        <span class="metric-val">{{ "%.2f"|format(report['0']['recall']) }}</span>
+        <span class="metric-val">{{ "%.2f"|format(report['0']['f1-score']) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Risk (support {{ report['1']['support']|int }})</span>
+        <span class="metric-val">{{ "%.2f"|format(report['1']['precision']) }}</span>
+        <span class="metric-val">{{ "%.2f"|format(report['1']['recall']) }}</span>
+        <span class="metric-val">{{ "%.2f"|format(report['1']['f1-score']) }}</span>
+      </div>
+
+      <hr class="divider">
+
+      <p class="note">
+        Overall accuracy: <span class="mono-value">{{ "%.0f"|format(report['accuracy'] * 100) }}%</span>.
+        With only {{ test_rows }} rows held out for testing, a single row moving from right to wrong shifts these numbers substantially —
+        read this as a directional check, not a verdict, until the dataset is considerably larger.
+      </p>
+    </div>
+  </main>
+
+</body>
+</html>

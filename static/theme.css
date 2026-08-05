@@ -1,0 +1,225 @@
+:root {
+  --black: #0F1115;
+  --charcoal: #1A1D22;
+  --charcoal-raised: #202329;
+  --ivory: #F3EFE7;
+  --ivory-dim: rgba(243, 239, 231, 0.56);
+  --ivory-faint: rgba(243, 239, 231, 0.14);
+  --hairline: rgba(243, 239, 231, 0.09);
+  --gold: #B8995A;
+  --gold-glow: rgba(184, 153, 90, 0.35);
+  --forest: #4C6B60;
+  --forest-glow: rgba(76, 107, 96, 0.3);
+  --torii: #A6613F;          /* weathered vermillion — reserved for risk-day state only */
+  --torii-glow: rgba(166, 97, 63, 0.35);
+
+  --serif: "Shippori Mincho", serif;
+  --sans: "Zen Kaku Gothic New", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 40px;
+  --space-5: 64px;
+  --space-6: 96px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--ivory);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+}
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* ---------- Nav ---------- */
+nav.kizuki-nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+nav.kizuki-nav a {
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ivory-dim);
+  transition: color 0.25s ease;
+}
+nav.kizuki-nav a:hover { color: var(--ivory); }
+nav.kizuki-nav a.current { color: var(--gold); }
+
+@media (max-width: 560px) {
+  nav.kizuki-nav { gap: var(--space-2); flex-wrap: wrap; }
+}
+
+/* ---------- Shell ---------- */
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3) var(--space-6);
+}
+main.wide { max-width: 780px; }
+
+/* ---------- Hero text ---------- */
+.hero-eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ivory-dim);
+  margin: 0 0 var(--space-2);
+}
+.hero-headline {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(26px, 4vw, 38px);
+  margin: 0 0 var(--space-1);
+  letter-spacing: 0.01em;
+}
+.hero-sub {
+  color: var(--ivory-dim);
+  font-size: 15px;
+  margin: 0 0 var(--space-4);
+  max-width: 46ch;
+}
+
+/* ---------- Cards & dividers ---------- */
+.card {
+  background: var(--charcoal);
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  padding: var(--space-4);
+  box-shadow: 0 24px 60px -30px rgba(0,0,0,0.7);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: rise 0.6s ease forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; opacity: 1; transform: none; }
+}
+@keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+.divider {
+  height: 1px;
+  background: var(--hairline);
+  margin: var(--space-4) 0;
+  border: none;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ivory-dim);
+  margin: 0 0 var(--space-2);
+}
+
+/* ---------- Form fields ---------- */
+.field {
+  margin-bottom: var(--space-3);
+}
+.field label {
+  display: block;
+  font-size: 13px;
+  color: var(--ivory-dim);
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+}
+.field input[type="date"],
+.field input[type="number"] {
+  width: 100%;
+  background: var(--black);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--ivory);
+  font-family: var(--mono);
+  font-size: 15px;
+  padding: 12px 14px;
+  transition: border-color 0.2s ease;
+}
+.field input[type="date"]:focus,
+.field input[type="number"]:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.field input::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+
+/* Custom checkbox — quiet circular toggle instead of default browser box */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px 0;
+}
+.check-row input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ivory-dim);
+  border-radius: 50%;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.check-row input[type="checkbox"]:checked {
+  background: var(--ivory);
+  border-color: var(--ivory);
+}
+.check-row span {
+  font-size: 15px;
+  color: var(--ivory);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-block;
+  background: transparent;
+  color: var(--ivory);
+  border: 1px solid var(--ivory-dim);
+  border-radius: 999px;
+  padding: 13px 32px;
+  font-family: var(--sans);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-decoration: none;
+}
+.btn:hover {
+  background: var(--ivory);
+  color: var(--black);
+  border-color: var(--ivory);
+}
+
+/* ---------- Banners (errors etc) ---------- */
+.banner {
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--torii);
+  color: var(--ivory);
+  background: rgba(166, 97, 63, 0.1);
+}
+
+/* ---------- Numeric / mono display ---------- */
+.mono-value {
+  font-family: var(--mono);
+}

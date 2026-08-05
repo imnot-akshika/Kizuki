@@ -1,21 +1,369 @@
-<h2>Your Habit Dashboard</h2>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kizuki — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 
-<p>Total days logged: {{ total_days }}</p>
-<p>Average mood: {{ avg_mood }}</p>
-<p>Average sleep: {{ avg_sleep }}</p>
+<style>
+  main { max-width: 780px; }
 
-<table border="1">
-  <tr>
-    <th>Date</th><th>Sleep</th><th>Exercise</th><th>Mood</th><th>Work</th><th>Reading</th>
-  </tr>
-  {% for log in logs %}
-  <tr>
-    <td>{{ log['date'] }}</td>
-    <td>{{ log['sleep_hours'] }}</td>
-    <td>{{ log['exercise'] }}</td>
-    <td>{{ log['mood'] }}</td>
-    <td>{{ log['work_hours'] }}</td>
-    <td>{{ log['reading'] }}</td>
-  </tr>
-  {% endfor %}
-</table>
+  /* ---------- Insight panel ---------- */
+  .insight-panel {
+    margin-top: var(--space-5);
+    background: var(--charcoal);
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    padding: var(--space-4);
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,0.7);
+    opacity: 0;
+    transform: translateY(8px);
+    animation: rise 0.7s ease forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .insight-panel { animation: none; opacity: 1; transform: none; }
+  }
+  @keyframes rise {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    margin: 0 0 var(--space-2);
+  }
+
+  /* Stone streak */
+  .stones-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: var(--space-2);
+  }
+  .stone {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ivory-dim);
+    background: transparent;
+    flex-shrink: 0;
+    opacity: 0;
+    animation: stone-in 0.5s ease forwards;
+    transition: transform 0.2s ease;
+  }
+  .stone:hover { transform: scale(1.25); }
+  .stone.filled {
+    background: var(--ivory);
+    border-color: var(--ivory);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stone { animation: none; opacity: 1; }
+  }
+  @keyframes stone-in {
+    to { opacity: 1; }
+  }
+
+  .streak-caption {
+    display: flex;
+    gap: var(--space-4);
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ivory-dim);
+  }
+  .streak-caption strong {
+    color: var(--ivory);
+    font-weight: 500;
+  }
+  .streak-caption strong.gold {
+    color: var(--gold);
+    text-shadow: 0 0 18px var(--gold-glow);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--hairline);
+    margin: var(--space-4) 0;
+    border: none;
+  }
+
+  /* Stat row */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+  .stat {
+    text-align: left;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--ivory-dim);
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+
+  /* Chart */
+  .chart-wrap { margin-top: var(--space-2); }
+  .chart-legend {
+    display: flex;
+    gap: var(--space-3);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ivory-dim);
+    margin-bottom: var(--space-1);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .chart-point { transition: r 0.15s ease; cursor: default; }
+  .chart-point:hover { r: 5; }
+
+  /* ---------- Empty state ---------- */
+  .empty-state {
+    color: var(--ivory-dim);
+    font-size: 14px;
+  }
+
+  /* ---------- History table ---------- */
+  .history {
+    margin-top: var(--space-6);
+  }
+  table.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .history-table th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    padding: 0 var(--space-2) var(--space-2) 0;
+    border-bottom: 1px solid var(--hairline);
+    font-family: var(--sans);
+  }
+  .history-table td {
+    padding: 12px var(--space-2) 12px 0;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--ivory-dim);
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table td.mood-cell { color: var(--ivory); }
+  .dot-yes, .dot-no {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .dot-yes { background: var(--forest); }
+  .dot-no { background: var(--ivory-faint); }
+
+  @media (max-width: 560px) {
+    .stat-row { grid-template-columns: 1fr; gap: var(--space-2); }
+    nav.kizuki-nav { gap: var(--space-2); flex-wrap: wrap; }
+    .history-table { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+  {% include '_nav.html' %}
+
+  <main>
+    <p class="hero-eyebrow">Kizuki — 気付き</p>
+    <h1 class="hero-headline">An unhurried record.</h1>
+    <p class="hero-sub">A quiet accounting of your days — nothing urgent, nothing decorative. Just what happened.</p>
+
+    <div id="insight-root"></div>
+
+    <section class="history">
+      <p class="section-label">All entries</p>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Sleep</th>
+            <th>Exercise</th>
+            <th>Mood</th>
+            <th>Work</th>
+            <th>Reading</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>{{ log['date'] }}</td>
+            <td>{{ log['sleep_hours'] }}h</td>
+            <td>{% if log['exercise'] %}<span class="dot-yes"></span>{% else %}<span class="dot-no"></span>{% endif %}</td>
+            <td class="mood-cell">{{ log['mood'] }} / 5</td>
+            <td>{{ log['work_hours'] }}h</td>
+            <td>{% if log['reading'] %}<span class="dot-yes"></span>{% else %}<span class="dot-no"></span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- React, ReactDOM, and Babel via CDN — no build step required -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    {% raw %}
+    const { useEffect, useState } = React;
+
+    function StoneStreak({ series, longestStreak, currentStreak }) {
+      // Show at most the last 14 logged days as stones
+      const visible = series.slice(-14);
+      return (
+        <div>
+          <p className="section-label">Exercise streak</p>
+          <div className="stones-row">
+            {visible.map((day, i) => (
+              <div
+                key={day.date}
+                className={"stone" + (day.exercise ? " filled" : "")}
+                style={{ animationDelay: (i * 0.04) + "s" }}
+                title={day.date + (day.exercise ? " — moved" : " — rested")}
+              />
+            ))}
+          </div>
+          <div className="streak-caption">
+            <span>Current — <strong>{currentStreak} {currentStreak === 1 ? "day" : "days"}</strong></span>
+            <span>Longest — <strong className="gold">{longestStreak} {longestStreak === 1 ? "day" : "days"}</strong></span>
+          </div>
+        </div>
+      );
+    }
+
+    function TrendChart({ series, bestDay }) {
+      const w = 640, h = 190, padX = 12, padY = 14;
+      const n = series.length;
+      const x = i => padX + (i / Math.max(n - 1, 1)) * (w - padX * 2);
+      const moodY = m => h - padY - ((m - 1) / 4) * (h - padY * 2);
+      const sleepY = s => h - padY - (Math.min(s, 12) / 12) * (h - padY * 2);
+
+      const moodPath = series.map((d, i) => (i === 0 ? "M" : "L") + x(i) + "," + moodY(d.mood)).join(" ");
+      const sleepPath = series.map((d, i) => (i === 0 ? "M" : "L") + x(i) + "," + sleepY(d.sleep_hours)).join(" ");
+      const areaPath = moodPath + ` L${x(n - 1)},${h - padY} L${x(0)},${h - padY} Z`;
+
+      const bestIdx = bestDay ? series.findIndex(d => d.date === bestDay.date) : -1;
+
+      return (
+        <div className="chart-wrap">
+          <p className="section-label">Mood &amp; sleep, over time</p>
+          <div className="chart-legend">
+            <span><span className="legend-dot" style={{ background: "var(--ivory)" }}></span>Mood</span>
+            <span><span className="legend-dot" style={{ background: "var(--forest)" }}></span>Sleep</span>
+            {bestDay && <span><span className="legend-dot" style={{ background: "var(--gold)" }}></span>Best day</span>}
+          </div>
+          <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="auto" role="img" aria-label="Mood and sleep trend">
+            <defs>
+              <linearGradient id="moodFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--ivory)" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="var(--ivory)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={areaPath} fill="url(#moodFill)" stroke="none" />
+            <path d={sleepPath} fill="none" stroke="var(--forest)" strokeWidth="1.5" strokeDasharray="3 4" />
+            <path d={moodPath} fill="none" stroke="var(--ivory)" strokeWidth="1.75" />
+            {series.map((d, i) => (
+              <circle key={d.date} className="chart-point" cx={x(i)} cy={moodY(d.mood)} r="2.5" fill="var(--ivory)">
+                <title>{d.date} — mood {d.mood}/5</title>
+              </circle>
+            ))}
+            {bestIdx > -1 && (
+              <circle
+                cx={x(bestIdx)} cy={moodY(series[bestIdx].mood)} r="5"
+                fill="var(--gold)" style={{ filter: "drop-shadow(0 0 6px var(--gold-glow))" }}
+              >
+                <title>Best day — {bestDay.date} (mood {bestDay.mood}/5)</title>
+              </circle>
+            )}
+          </svg>
+        </div>
+      );
+    }
+
+    function InsightPanel() {
+      const [data, setData] = useState(null);
+
+      useEffect(() => {
+        fetch("/api/dashboard-data")
+          .then(res => res.json())
+          .then(setData)
+          .catch(() => setData({ error: true }));
+      }, []);
+
+      if (!data) {
+        return <div className="insight-panel"><p className="empty-state">Loading your record…</p></div>;
+      }
+      if (data.error) {
+        return <div className="insight-panel"><p className="empty-state">Couldn't load your data. Try refreshing.</p></div>;
+      }
+      if (data.total_days === 0) {
+        return (
+          <div className="insight-panel">
+            <p className="empty-state">No days observed yet. Log today to begin.</p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="insight-panel">
+          <StoneStreak
+            series={data.series}
+            longestStreak={data.longest_streak}
+            currentStreak={data.current_streak}
+          />
+          <hr className="divider" />
+          <div className="stat-row">
+            <div className="stat">
+              <div className="stat-value">{data.avg_mood}</div>
+              <div className="stat-label">Average mood</div>
+            </div>
+            <div className="stat">
+              <div className="stat-value">{data.avg_sleep}h</div>
+              <div className="stat-label">Average sleep</div>
+            </div>
+            <div className="stat">
+              <div className="stat-value">{data.total_days}</div>
+              <div className="stat-label">Days observed</div>
+            </div>
+          </div>
+          <hr className="divider" />
+          <TrendChart series={data.series} bestDay={data.best_day} />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("insight-root")).render(<InsightPanel />);
+    {% endraw %}
+  </script>
+
+</body>
+</html>
