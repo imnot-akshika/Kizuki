@@ -1,4 +1,4 @@
-from features import build_features, add_risk_label, is_data_ready
+from features import build_features, add_risk_label, is_data_ready, walk_forward_validate
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
@@ -33,13 +33,14 @@ def log():
 
         work_hours = float(request.form.get('work_hours'))
         reading = 1 if 'reading' in request.form else 0
+        reflection = request.form.get('reflection')
 
         conn = get_db()
         conn.execute("""
             INSERT OR REPLACE INTO daily_logs
-            (date, sleep_hours, exercise, mood, work_hours, reading)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (date, sleep_hours, exercise, mood, work_hours, reading))
+            (date, sleep_hours, exercise, mood, work_hours, reading, reflection)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (date, sleep_hours, exercise, mood, work_hours, reading, reflection))
         conn.commit()
         conn.close()
 
@@ -149,6 +150,7 @@ def retrain():
 
     cm = confusion_matrix(y_test, y_pred, labels=[0, 1]).tolist()
     report = classification_report(y_test, y_pred, labels=[0, 1], output_dict=True, zero_division=0)
+    fold_results, combined_cm = walk_forward_validate(df, feature_cols, n_splits=5)
 
     joblib.dump(model, 'model.pkl')
     joblib.dump(scaler, 'scaler.pkl')
@@ -160,7 +162,9 @@ def retrain():
         train_rows=len(train),
         test_rows=len(test),
         cm=cm,
-        report=report
+        report=report,
+        fold_results=fold_results,
+        combined_cm=combined_cm
     )
 
 if __name__ == '__main__':

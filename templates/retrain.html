@@ -115,6 +115,27 @@
         <span class="metric-val">{{ "%.2f"|format(report['1']['precision']) }}</span>
         <span class="metric-val">{{ "%.2f"|format(report['1']['recall']) }}</span>
         <span class="metric-val">{{ "%.2f"|format(report['1']['f1-score']) }}</span>
+      <hr class="divider">
+
+      <p class="section-label">Walk-forward validation ({{ fold_results|length }} folds, {{ combined_cm[1][0] + combined_cm[1][1] }} total risk-day observations)</p>
+      <div class="cm-grid">
+        <div class="cm-cell header"></div>
+        <div class="cm-cell header">Predicted no-risk</div>
+        <div class="cm-cell header">Predicted risk</div>
+
+        <div class="cm-cell header">Actual no-risk</div>
+        <div class="cm-cell correct"><div class="cm-count">{{ combined_cm[0][0] }}</div></div>
+        <div class="cm-cell miss"><div class="cm-count">{{ combined_cm[0][1] }}</div></div>
+
+        <div class="cm-cell header">Actual risk</div>
+        <div class="cm-cell miss"><div class="cm-count">{{ combined_cm[1][0] }}</div></div>
+        <div class="cm-cell correct"><div class="cm-count">{{ combined_cm[1][1] }}</div></div>
+      </div>
+      <p class="note">
+        Combined across {{ fold_results|length }} time-ordered folds, pooling more test observations
+        than a single split allows — a more trustworthy read on whether the model is finding real
+        signal, at the cost of small training sets in the earliest folds.
+      </p>
       </div>
 
       <hr class="divider">
