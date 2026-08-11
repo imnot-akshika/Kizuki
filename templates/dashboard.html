@@ -308,6 +308,22 @@
         </div>
       );
     }
+    function PatternInsights({ patterns }) {
+      return (
+        <div>
+          <p className="section-label">What your days suggest</p>
+          {patterns.length > 0 ? (
+            <ul style={{ margin: 0, paddingLeft: "18px", color: "var(--ivory)", fontSize: "14px", lineHeight: "1.8" }}>
+              {patterns.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty-state">Your journey is still taking shape.</p>
+          )}
+        </div>
+      );
+    }
 
     function InsightPanel() {
       const [data, setData] = useState(null);
@@ -357,6 +373,8 @@
           </div>
           <hr className="divider" />
           <TrendChart series={data.series} bestDay={data.best_day} />
+          <hr className="divider" />
+          <PatternInsights patterns={data.patterns} />
         </div>
       );
     }
