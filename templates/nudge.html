@@ -84,6 +84,12 @@
 
   <main>
     <p class="hero-eyebrow">Today's outlook</p>
+    {% if last_reflection %}
+    <div style="margin-top: var(--space-4); text-align: center;">
+        <p class="section-label">From {{ last_reflection_date }}</p>
+        <p class="nudge-note" style="font-style: italic; color: var(--ivory-dim); font-size: 14px;">"{{ last_reflection }}"</p>
+    </div>
+    {% endif %}
 
     {% if not ready %}
       <div class="card nudge-card pending">

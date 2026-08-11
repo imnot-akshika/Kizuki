@@ -34,6 +34,8 @@ def log():
         work_hours = float(request.form.get('work_hours'))
         reading = 1 if 'reading' in request.form else 0
         reflection = request.form.get('reflection')
+        if not reflection:
+            reflection = None  # Allow reflection to be optional
 
         conn = get_db()
         conn.execute("""
@@ -103,8 +105,17 @@ def nudge():
     df = build_features(df)
     df = add_risk_label(df)
 
+    last_reflection = None
+    last_reflection_date = None
+    if len(df) > 0:
+        latest_entry = df.iloc[-1]
+        if pd.notna(latest_entry['reflection']):
+            last_reflection = latest_entry['reflection']
+            last_reflection_date = latest_entry['date'].strftime('%b %d')
+
     if not is_data_ready(df):
-        return render_template('nudge.html', active='nudge', ready=False, rows_logged=len(df), min_rows=60)
+        return render_template('nudge.html', active='nudge', ready=False, rows_logged=len(df), min_rows=60,
+                               last_reflection=last_reflection, last_reflection_date=last_reflection_date)
 
     model = joblib.load('model.pkl')
     scaler = joblib.load('scaler.pkl')
@@ -117,7 +128,8 @@ def nudge():
 
     prediction = model.predict(X_today_scaled)[0]
 
-    return render_template('nudge.html', active='nudge', ready=True, risk=(prediction == 1))
+    return render_template('nudge.html', active='nudge', ready=True, risk=(prediction == 1),
+                           last_reflection=last_reflection, last_reflection_date=last_reflection_date)
 
 @app.route('/retrain')
 def retrain():

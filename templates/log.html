@@ -45,6 +45,13 @@
                value="{{ values.work_hours if values else '' }}">
       </div>
 
+      <div class="field">
+        <label for="reflection">Today, in one line (Optional)</label>
+        <input type="text" id="reflection" name="reflection"
+                placeholder="One honest line about today"
+                value="{{ values.reflection if values else ''}}">
+      </div>
+
       <hr class="divider">
 
       <label class="check-row">
