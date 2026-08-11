@@ -1,4 +1,4 @@
-from features import build_features, add_risk_label, is_data_ready, walk_forward_validate
+from features import build_features, add_risk_label, is_data_ready, walk_forward_validate, find_patterns
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
@@ -84,6 +84,7 @@ def dashboard_data():
 
     best_idx = df['mood'].idxmax()
     best_day = {"date": df.loc[best_idx, 'date'], "mood": int(df.loc[best_idx, 'mood'])}
+    patterns = find_patterns(df)
 
     return jsonify({
         "total_days": len(df),
@@ -92,7 +93,8 @@ def dashboard_data():
         "current_streak": current_streak,
         "longest_streak": longest_streak,
         "best_day": best_day,
-        "series": df[['date', 'mood', 'sleep_hours', 'exercise']].to_dict(orient='records')
+        "series": df[['date', 'mood', 'sleep_hours', 'exercise']].to_dict(orient='records'),
+        "patterns": patterns
     })
 
 @app.route('/nudge')

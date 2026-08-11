@@ -62,8 +62,60 @@ def walk_forward_validate(df, feature_cols, n_splits=5):
     combined_cm = np.sum([np.array(f["cm"]) for f in fold_results], axis=0).tolist()
     return fold_results, combined_cm
 
+def find_patterns(df, min_group_size=5, min_mood_diff=0.5):
+    """Checks a handful of candidate splits and returns only the ones where
+    both groups are large enough AND the mood difference is big enugh to be
+    worth mentiong. Returns a list of plain-language strings."""
+
+    candidates = {
+        'exercise': ('on days you exercies', 'on days you didn\'t exercise'),
+        'reading':  ('on days you read', 'on days you didn\'t read')
+    }
+
+    patterns = []
+
+    for column, (label_yes, label_no) in candidates.items():
+        group_yes = df[df[column] == 1]['mood']
+        group_no = df[df[column] == 0]['mood']
+
+        if len(group_yes) < min_group_size or len(group_no) < min_group_size:
+            continue
+
+        mean_yes =group_yes.mean()
+        mean_no = group_no.mean()
+        diff = abs(mean_yes - mean_no)
+
+        if diff < min_mood_diff:
+            continue
+
+        if mean_yes > mean_no:
+            patterns.append(f"Your mood is better {label_yes} (avg {mean_yes:.2f}) than {label_no} (avg {mean_no:.2f}).")
+        else:
+            patterns.append(f"Your mood is better {label_no} (avg {mean_no:.2f}) than {label_yes} (avg {mean_yes:.2f}).")
+
+    return patterns
+
 if __name__ == '__main__':
     result = build_features(df)
     result = add_risk_label(result)
     print(result[['date', 'exercise', 'mood', 'risk_day']].head(15))
     print(f"\nData ready for modelling? {is_data_ready(result)} ({len(result)} rows)")
+
+
+
+
+#Example of walk-forward validation:
+import pandas as pd
+import sqlite3
+from features import build_features, find_patterns
+
+conn = sqlite3.connect('kizuki.db')
+df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY date", conn)
+conn.close()
+
+df = build_features(df)
+
+print(df.groupby('exercise')['mood'].agg(['mean', 'count']))
+print(df.groupby('reading')['mood'].agg(['mean', 'count']))
+print()
+print(find_patterns(df))
