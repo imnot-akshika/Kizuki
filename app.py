@@ -2,10 +2,12 @@ from features import build_features, add_risk_label, is_data_ready, walk_forward
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
-from flask import Flask, request, render_template, redirect, url_for, jsonify
+from flask import Flask, request, render_template, redirect, url_for, jsonify, Response
 import pandas as pd
 import sqlite3
 import joblib
+import csv
+import io
 
 app = Flask(__name__)
 
@@ -179,6 +181,24 @@ def retrain():
         report=report,
         fold_results=fold_results,
         combined_cm=combined_cm
+    )
+
+@app.route('/export')
+def export():
+    conn = get_db()
+    logs = conn.execute("SELECT * FROM daily_logs ORDER BY date").fetchall()
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['date', 'sleep_hours', 'exercise', 'mood', 'work_hours', 'reading', 'reflection'])
+    for log in logs:
+        writer.writerow([log['date'], log['sleep_hours'], log['exercise'], log['mood'], log['work_hours'], log['reading'], log['reflection']])
+
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=kizuki_export.csv'}
     )
 
 if __name__ == '__main__':
