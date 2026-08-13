@@ -201,5 +201,13 @@ def export():
         headers={'Content-Disposition': 'attachment; filename=kizuki_export.csv'}
     )
 
+@app.route('/reflections')
+def reflections():
+    conn = get_db()
+    logs = conn.execute("SELECT date, reflection FROM daily_logs WHERE reflection IS NOT NULL ORDER BY date DESC").fetchall()
+    conn.close()
+
+    return render_template('reflections.html', active='reflections', reflections=logs)
+
 if __name__ == '__main__':
     app.run(debug=True)

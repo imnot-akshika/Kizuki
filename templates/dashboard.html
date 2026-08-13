@@ -137,31 +137,6 @@
   .chart-point { transition: r 0.15s ease; cursor: default; }
   .chart-point:hover { r: 5; }
 
-  .insights-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .insights-list li {
-    font-size: 14px;
-    color: var(--ivory);
-    padding: 10px 0 10px 18px;
-    border-bottom: 1px solid var(--hairline);
-    position: relative;
-    line-height: 1.6;
-  }
-  .insights-list li:last-child { border-bottom: none; }
-  .insights-list li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 17px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--ivory-faint);
-  }
-
   /* ---------- Empty state ---------- */
   .empty-state {
     color: var(--ivory-dim);
@@ -172,6 +147,22 @@
   .history {
     margin-top: var(--space-6);
   }
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .export-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .export-link:hover { color: var(--ivory); }
+
   table.history-table {
     width: 100%;
     border-collapse: collapse;
@@ -196,28 +187,6 @@
   }
   .history-table tr:last-child td { border-bottom: none; }
   .history-table td.mood-cell { color: var(--ivory); }
-  .reflection-toggle {
-    background: none;
-    border: 1px solid var(--hairline);
-    border-radius: 6px;
-    color: var(--ivory-dim);
-    cursor: pointer;
-    padding: 3px 8px;
-    font-size: 12px;
-    transition: all 0.2s ease;
-  }
-  .reflection-toggle:hover { color: var(--gold); border-color: var(--gold); }
-  .reflection-display {
-    margin-top: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--charcoal);
-    border-left: 2px solid var(--gold);
-    border-radius: 0 8px 8px 0;
-    font-family: var(--serif);
-    font-style: italic;
-    color: var(--ivory);
-    font-size: 15px;
-  }
   .dot-yes, .dot-no {
     display: inline-block;
     width: 7px;
@@ -226,22 +195,6 @@
   }
   .dot-yes { background: var(--forest); }
   .dot-no { background: var(--ivory-faint); }
-
-  .history-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .export-link {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ivory-dim);
-    text-decoration: none;
-    transition: color 0.2s ease;
-  }
-  .export-link:hover { color: var(--ivory); }
 
   @media (max-width: 560px) {
     .stat-row { grid-template-columns: 1fr; gap: var(--space-2); }
@@ -266,9 +219,6 @@
         <p class="section-label">All entries</p>
         <a href="/export" class="export-link">Export as CSV</a>
       </div>
-      <p style="font-size: 12px; color: var(--ivory-dim); margin-top: -8px; margin-bottom: 12px;">
-        Rows with a reflection show a mark — click it to read what you wrote.
-      </p>
       <table class="history-table">
         <thead>
           <tr>
@@ -278,9 +228,6 @@
             <th>Mood</th>
             <th>Work</th>
             <th>Reading</th>
-            <th>Flow</th>
-            <th>Social</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -292,35 +239,12 @@
             <td class="mood-cell">{{ log['mood'] }} / 5</td>
             <td>{{ log['work_hours'] }}h</td>
             <td>{% if log['reading'] %}<span class="dot-yes"></span>{% else %}<span class="dot-no"></span>{% endif %}</td>
-            <td>{% if log['flow_state'] %}<span class="dot-yes"></span>{% else %}<span class="dot-no"></span>{% endif %}</td>
-            <td>{{ SOCIAL_LABELS.get(log['social_media'], '—') }}</td>
-            <td>
-              {% if log['reflection'] %}
-              <button type="button" class="reflection-toggle" data-reflection="{{ log['reflection'] }}" title="Click to read">✎</button>
-              {% endif %}
-            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
-      <p id="reflection-display" class="reflection-display" style="display:none;"></p>
     </section>
   </main>
-
-  <script>
-    document.querySelectorAll('.reflection-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const display = document.getElementById('reflection-display');
-        const text = btn.getAttribute('data-reflection');
-        if (display.style.display !== 'none' && display.textContent === text) {
-          display.style.display = 'none';
-        } else {
-          display.textContent = text;
-          display.style.display = 'block';
-        }
-      });
-    });
-  </script>
 
   <!-- React, ReactDOM, and Babel via CDN — no build step required -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -404,17 +328,19 @@
       );
     }
 
-    function Insights({ insights }) {
-      if (!insights || insights.length === 0) return null;
+    function PatternInsights({ patterns }) {
       return (
         <div>
-          <hr className="divider" />
-          <p className="section-label">What seems to matter</p>
-          <ul className="insights-list">
-            {insights.map((text, i) => (
-              <li key={i}>{text}</li>
-            ))}
-          </ul>
+          <p className="section-label">What your days suggest</p>
+          {patterns.length > 0 ? (
+            <ul style={{ margin: 0, paddingLeft: "18px", color: "var(--ivory)", fontSize: "14px", lineHeight: "1.8" }}>
+              {patterns.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty-state">Your journey is still taking shape.</p>
+          )}
         </div>
       );
     }
@@ -467,7 +393,8 @@
           </div>
           <hr className="divider" />
           <TrendChart series={data.series} bestDay={data.best_day} />
-          <Insights insights={data.insights} />
+          <hr className="divider" />
+          <PatternInsights patterns={data.patterns} />
         </div>
       );
     }
