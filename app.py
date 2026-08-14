@@ -204,10 +204,10 @@ def export():
 @app.route('/reflections')
 def reflections():
     conn = get_db()
-    logs = conn.execute("SELECT date, reflection FROM daily_logs WHERE reflection IS NOT NULL ORDER BY date DESC").fetchall()
+    reflections = conn.execute("SELECT date, reflection FROM daily_logs WHERE reflection IS NOT NULL ORDER BY date DESC").fetchall()
     conn.close()
 
-    return render_template('reflections.html', active='reflections', reflections=logs)
+    return render_template('reflections.html', active='reflections', reflections=reflections)
 
 if __name__ == '__main__':
     app.run(debug=True)

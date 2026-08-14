@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kizuki — Reflections</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+  .reflection-entry {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .reflection-entry:last-child { border-bottom: none; }
+
+  .reflection-date {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    margin: 0 0 6px;
+  }
+
+  .reflection-text {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ivory);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .reflection-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ivory-dim);
+    margin-top: -8px;
+    margin-bottom: var(--space-4);
+  }
+</style>
+</head>
+<body>
+
+  {% include '_nav.html' %}
+
+  <main>
+    <p class="hero-eyebrow">Looking back</p>
+    <h1 class="hero-headline">A line at a time.</h1>
+    <p class="hero-sub">Whatever you chose to leave behind, in the order you wrote it.</p>
+
+    {% if reflections %}
+      <p class="reflection-count">{{ reflections|length }} recorded</p>
+      <div class="card">
+        {% for r in reflections %}
+        <div class="reflection-entry">
+          <p class="reflection-date">{{ r['date'] }}</p>
+          <p class="reflection-text">"{{ r['reflection'] }}"</p>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card">
+        <p class="empty-state">Nothing recorded yet. Leave a line next time you log a day.</p>
+      </div>
+    {% endif %}
+  </main>
+
+</body>
+</html>
