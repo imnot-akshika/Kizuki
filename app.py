@@ -69,12 +69,9 @@ def dashboard_data():
     if len(df) == 0:
         return jsonify({"total_days": 0, "series": []})
 
-    avg_mood = round(df['mood'].mean(), 2)
-    avg_sleep = round(df['sleep_hours'].mean(), 2)
-
     longest_streak, running = 0, 0
     for val in df['exercise']:
-        running = running + 1 if val == 1 else 0
+        running = running +1 if val == 1 else 0
         longest_streak = max(longest_streak, running)
 
     current_streak = 0
@@ -84,18 +81,45 @@ def dashboard_data():
         else:
             break
 
-    best_idx = df['mood'].idxmax()
-    best_day = {"date": df.loc[best_idx, 'date'], "mood": int(df.loc[best_idx, 'mood'])}
-    patterns = find_patterns(df)
+    range_choice = request.args.get('range', 'all')
+    df['date'] = pd.to_datetime(df['date'])
+
+    if range_choice == 'week':
+        cutoff = pd.Timestamp.now() - pd.Timedelta(days=7)
+        filtered = df[df['date'] >= cutoff]
+    elif range_choice == 'month':
+        cutoff = pd.Timestamp.now() - pd.Timedelta(days=30)
+        filtered = df[df['date'] >= cutoff]
+    else:
+        filtered = df
+
+    if len(filtered) == 0:
+        return jsonify({
+            "total_days": 0,
+            "range": range_choice,
+            "current_streak": current_streak,
+            "longest_streak": longest_streak,
+            "series": [],
+            "patterns": []
+        })
+
+    avg_mood = round(filtered['mood'].mean(), 2)
+    avg_sleep = round(filtered['sleep_hours'].mean(), 2)
+    best_idx = filtered['mood'].idxmax()
+    best_day = {"date": filtered.loc[best_idx, 'date'].strftime('%Y-%m-%d'), "mood": int(filtered.loc[best_idx, 'mood'])}
+    patterns = find_patterns(filtered)
 
     return jsonify({
-        "total_days": len(df),
+        "total_days": len(filtered),
+        "range": range_choice,
         "avg_mood": avg_mood,
         "avg_sleep": avg_sleep,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
         "best_day": best_day,
-        "series": df[['date', 'mood', 'sleep_hours', 'exercise']].to_dict(orient='records'),
+        "series": filtered[['date', 'mood', 'sleep_hours', 'exercise']].assign(
+            date=filtered['date'].dt.strftime('%Y-%m-%d')
+        ).to_dict(orient='records'),
         "patterns": patterns
     })
 

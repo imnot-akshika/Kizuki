@@ -39,6 +39,25 @@
     margin: 0 0 var(--space-2);
   }
 
+  /* Range filter tabs */
+  .range-tabs {
+    display: flex;
+    gap: var(--space-3);
+  }
+  .range-tab {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ivory-dim);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .range-tab:hover { color: var(--ivory); }
+  .range-tab.active { color: var(--ivory); font-weight: 500; }
+
   /* Stone streak */
   .stones-row {
     display: flex;
@@ -347,54 +366,69 @@
 
     function InsightPanel() {
       const [data, setData] = useState(null);
+      const [range, setRange] = useState('all');
 
       useEffect(() => {
-        fetch("/api/dashboard-data")
+        setData(null); // show loading state while the new range fetches
+        fetch("/api/dashboard-data?range=" + range)
           .then(res => res.json())
           .then(setData)
           .catch(() => setData({ error: true }));
-      }, []);
+      }, [range]);
 
+      let body;
       if (!data) {
-        return <div className="insight-panel"><p className="empty-state">Loading your record…</p></div>;
-      }
-      if (data.error) {
-        return <div className="insight-panel"><p className="empty-state">Couldn't load your data. Try refreshing.</p></div>;
-      }
-      if (data.total_days === 0) {
-        return (
-          <div className="insight-panel">
-            <p className="empty-state">No days observed yet. Log today to begin.</p>
-          </div>
+        body = <p className="empty-state">Loading your record…</p>;
+      } else if (data.error) {
+        body = <p className="empty-state">Couldn't load your data. Try refreshing.</p>;
+      } else if (data.total_days === 0) {
+        body = <p className="empty-state">No days observed in this range.</p>;
+      } else {
+        body = (
+          <React.Fragment>
+            <StoneStreak
+              series={data.series}
+              longestStreak={data.longest_streak}
+              currentStreak={data.current_streak}
+            />
+            <hr className="divider" />
+            <div className="stat-row">
+              <div className="stat">
+                <div className="stat-value">{data.avg_mood}</div>
+                <div className="stat-label">Average mood</div>
+              </div>
+              <div className="stat">
+                <div className="stat-value">{data.avg_sleep}h</div>
+                <div className="stat-label">Average sleep</div>
+              </div>
+              <div className="stat">
+                <div className="stat-value">{data.total_days}</div>
+                <div className="stat-label">Days observed</div>
+              </div>
+            </div>
+            <hr className="divider" />
+            <TrendChart series={data.series} bestDay={data.best_day} />
+            <hr className="divider" />
+            <PatternInsights patterns={data.patterns} />
+          </React.Fragment>
         );
       }
 
       return (
         <div className="insight-panel">
-          <StoneStreak
-            series={data.series}
-            longestStreak={data.longest_streak}
-            currentStreak={data.current_streak}
-          />
-          <hr className="divider" />
-          <div className="stat-row">
-            <div className="stat">
-              <div className="stat-value">{data.avg_mood}</div>
-              <div className="stat-label">Average mood</div>
-            </div>
-            <div className="stat">
-              <div className="stat-value">{data.avg_sleep}h</div>
-              <div className="stat-label">Average sleep</div>
-            </div>
-            <div className="stat">
-              <div className="stat-value">{data.total_days}</div>
-              <div className="stat-label">Days observed</div>
-            </div>
+          <div className="range-tabs">
+            {['week', 'month', 'all'].map(r => (
+              <button
+                key={r}
+                className={"range-tab" + (range === r ? " active" : "")}
+                onClick={() => setRange(r)}
+              >
+                {r === 'all' ? 'All time' : 'This ' + r}
+              </button>
+            ))}
           </div>
           <hr className="divider" />
-          <TrendChart series={data.series} bestDay={data.best_day} />
-          <hr className="divider" />
-          <PatternInsights patterns={data.patterns} />
+          {body}
         </div>
       );
     }
