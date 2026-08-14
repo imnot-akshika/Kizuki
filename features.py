@@ -25,7 +25,7 @@ def add_risk_label(df):
     df['risk_day'] = ((df['exercise'] == 0) & (df['mood'] <= 2)).astype(int)
     return df
 
-def is_data_ready(df, min_rows=20):
+def is_data_ready(df, min_rows=60):
     if len(df) < min_rows:
         return False
     return True
@@ -117,5 +117,4 @@ df = build_features(df)
 
 print(df.groupby('exercise')['mood'].agg(['mean', 'count']))
 print(df.groupby('reading')['mood'].agg(['mean', 'count']))
-print()
 print(find_patterns(df))
