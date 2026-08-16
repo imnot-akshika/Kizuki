@@ -81,11 +81,3 @@ def test_find_patterns_excludes_small_differences():
     patterns = find_patterns(df, min_group_size=5, min_mood_diff=0.5)
 
     assert patterns == []
-
-
-print(test_build_features_lag_is_correct())
-print(test_build_features_does_not_mutate_input())
-print(test_add_risk_label_matches_rule())
-print(test_is_data_ready_boundary())
-print(test_find_patterns_excludes_small_groups())
-print(test_find_patterns_excludes_small_differences())
