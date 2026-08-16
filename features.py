@@ -95,6 +95,15 @@ def find_patterns(df, min_group_size=5, min_mood_diff=0.5):
 
     return patterns
 
+def prepare_training_data(df):
+    """Runs the full feature+label pipeline and drops only rows that are
+    genuinely unusable for training (missing lag/rolling features) —
+    not rows just missing an optional field like reflection."""
+    df = build_features(df)
+    df = add_risk_label(df)
+    df = df.dropna(subset=['sleep_hours_lag1', 'exercise_lag1', 'mood_roll3']).reset_index(drop=True)
+    return df
+
 if __name__ == '__main__':
     result = build_features(df)
     result = add_risk_label(result)

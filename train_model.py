@@ -1,7 +1,7 @@
 import pandas as pd
 import sqlite3
 from sklearn.preprocessing import StandardScaler
-from features import build_features, add_risk_label
+from features import build_features, add_risk_label, is_data_ready, find_patterns, prepare_training_data, walk_forward_validate
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
 
@@ -10,12 +10,7 @@ conn = sqlite3.connect('kizuki.db')
 df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY date", conn)
 conn.close()
 
-# --- Build Features + Labels ---
-df = build_features(df)
-df = add_risk_label(df)
-
-# --- Step 1: Drop NaN rows (from lag/rolling features) ---
-df = df.dropna().reset_index(drop=True)
+df = prepare_training_data(df)
 
 # --- Step 2: Time-based split (NO SHUFFLING) ---
 split_index = int(len(df) * 0.8)

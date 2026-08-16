@@ -1,4 +1,4 @@
-from features import build_features, add_risk_label, is_data_ready, walk_forward_validate, find_patterns
+from features import build_features, add_risk_label, is_data_ready, find_patterns, prepare_training_data, walk_forward_validate
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
@@ -165,9 +165,7 @@ def retrain():
     df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY date", conn)
     conn.close()
 
-    df = build_features(df)
-    df = add_risk_label(df)
-    df = df.dropna().reset_index(drop=True)
+    df = prepare_training_data(df)
 
     split_index = int(len(df) * 0.8)
     train = df.iloc[:split_index]
